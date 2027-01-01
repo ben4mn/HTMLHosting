@@ -1,0 +1,159 @@
+@import 'tailwindcss';
+
+/* The palette is the browser's own: blue links for live pages, visited purple for expired ones,
+   active red for anything destructive. */
+:root {
+  color-scheme: light dark;
+  --page: #ffffff;
+  --raised: #ffffff;
+  --ink: #15153a;
+  --muted: #5b5c80;
+  --line: #d9daee;
+  --fill: #f1f2fc;
+  --fill-strong: #e3e5f9;
+  --link: #2323d6;
+  --visited: #6b2a9c;
+  --danger: #c4122f;
+  --ok: #1d6b3c;
+  --btn: #2323d6;
+  --btn-hover: #1919b0;
+  --btn-ink: #ffffff;
+  --band: #2323d6;
+  --shade: rgb(21 21 58 / 0.45);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #15172f;
+    --raised: #1b1e3c;
+    --ink: #ecedfa;
+    --muted: #a8abd0;
+    --line: #363a66;
+    --fill: #23264a;
+    --fill-strong: #30345f;
+    --link: #aab1ff;
+    --visited: #d3a9f7;
+    --danger: #ff8b96;
+    --ok: #8fdcae;
+    --btn: #aab1ff;
+    --btn-hover: #c5caff;
+    --btn-ink: #15172f;
+    --band: #2a2acb;
+    --shade: rgb(5 6 20 / 0.65);
+  }
+}
+.on-band {
+  color-scheme: dark;
+  --ink: #ffffff;
+  --muted: #d5d7ff;
+  --line: rgb(255 255 255 / 0.42);
+  --fill: rgb(0 0 60 / 0.28);
+  --fill-strong: rgb(0 0 60 / 0.5);
+  --link: #ffffff;
+  --danger: #ffd1d6;
+  --ok: #c9f7d8;
+  --btn: #ffffff;
+  --btn-hover: #e3e5ff;
+  --btn-ink: #2323d6;
+  background: var(--band);
+  color: var(--ink);
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-fill: var(--fill);
+  --color-fill-strong: var(--fill-strong);
+  --color-link: var(--link);
+  --color-visited: var(--visited);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --color-band: var(--band);
+  --font-sans: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --font-mono: 'Atkinson Hyperlegible Mono Variable', ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    background: var(--page);
+    color: var(--ink);
+    -webkit-text-size-adjust: 100%;
+    scrollbar-gutter: stable;
+  }
+  html:has(dialog[open]) { overflow: hidden; }
+  body { min-height: 100dvh; font-size: 1rem; line-height: 1.45; overflow-wrap: break-word; }
+  button, select, label[for], summary { cursor: pointer; }
+  :disabled { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+  [tabindex='-1']:focus { outline: none; }
+  h1, h2, h3 { text-wrap: balance; }
+  ::placeholder { color: var(--muted); opacity: 1; }
+}
+
+@layer components {
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    min-height: 2.75rem; padding: 0 1.1rem; border-radius: 0.6rem; border: 1.5px solid transparent;
+    font-weight: 600; white-space: nowrap; text-decoration: none;
+    transition: background-color 120ms, border-color 120ms;
+  }
+  .btn:disabled { opacity: 0.5; }
+  .btn-main { background: var(--btn); color: var(--btn-ink); }
+  .btn-main:hover:not(:disabled) { background: var(--btn-hover); }
+  .btn-line { border-color: var(--line); color: var(--ink); }
+  .btn-line:hover:not(:disabled) { background: var(--fill); }
+  .btn-danger { border-color: currentColor; color: var(--danger); }
+  .btn-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 10%, transparent); }
+  .btn-icon { min-width: 2.75rem; padding: 0; color: var(--muted); }
+  .btn-icon:hover { background: var(--fill); color: var(--ink); }
+  .btn-text { min-height: 2.75rem; font-weight: 600; color: var(--link); text-decoration: underline; text-underline-offset: 0.2em; }
+
+  .field {
+    width: 100%; min-height: 2.75rem; padding: 0.5rem 0.8rem; border-radius: 0.6rem;
+    border: 1.5px solid var(--line); background: var(--fill); color: var(--ink); font-size: 1rem;
+  }
+  .field[aria-invalid='true'] { border-color: var(--danger); }
+  select.field { appearance: none; padding-right: 2.4rem; }
+  select.field option { background: var(--raised); color: var(--ink); }
+
+  .switch {
+    appearance: none; flex: none; position: relative; width: 3rem; height: 1.75rem; border-radius: 1rem;
+    background: var(--fill-strong); border: 1.5px solid var(--muted); cursor: pointer; transition: background-color 150ms;
+  }
+  .switch::after {
+    content: ''; position: absolute; top: 50%; left: 0.2rem; width: 1.15rem; height: 1.15rem; border-radius: 50%;
+    background: var(--ink); translate: 0 -50%; transition: left 150ms, background-color 150ms;
+  }
+  .switch:checked { background: var(--btn); border-color: var(--btn); }
+  .switch:checked::after { left: calc(100% - 1.35rem); background: var(--btn-ink); }
+
+  /* The address being written: the slug is underlined like the link it will become. */
+  .address { font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+  .address input {
+    width: 100%; min-width: 0; background: none; border-radius: 0; outline: none;
+    border-bottom: 3px solid var(--line); padding: 0.05em 0 0.08em;
+  }
+  .address input::placeholder { font-weight: 400; }
+  .address input:focus { border-bottom-color: var(--ink); }
+
+  dialog { color: var(--ink); background: var(--raised); max-width: none; max-height: none; }
+  dialog::backdrop { background: var(--shade); }
+  .sheet {
+    position: fixed; margin: auto 0 0; width: 100%; height: calc(100dvh - env(safe-area-inset-top) - 1.5rem);
+    border-radius: 1.1rem 1.1rem 0 0; overflow: hidden; animation: rise 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .confirm { margin: auto; width: min(27rem, calc(100vw - 2rem)); border-radius: 1rem; padding: 1.5rem; animation: appear 120ms; }
+  @media (width >= 56rem) {
+    .sheet { margin: auto; width: min(74rem, 94vw); height: min(52rem, 90dvh); border-radius: 1.1rem; animation-name: appear; }
+  }
+}
+@keyframes rise { from { transform: translateY(3rem); opacity: 0; } }
+@keyframes appear { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, ::backdrop {
+    animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important;
+  }
+}

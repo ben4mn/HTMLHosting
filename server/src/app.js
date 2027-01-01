@@ -50,7 +50,7 @@ export function createApp({ config, store, secret }) {
     res.set('Cache-Control', 'no-cache').sendFile('index.html', { root: config.clientDir, cacheControl: false });
   });
   app.use('/_app', ui, express.static(path.join(config.clientDir, '_app'), { maxAge: '1h', index: false }));
-  app.get('/favicon.ico', (req, res) => res.redirect(302, '/_app/favicon.svg'));
+  app.get('/favicon.ico', (req, res) => res.redirect(302, '/_app/icon.svg'));
 
   app.use(servePages(config, store, createPageTokens(secret)));
 
