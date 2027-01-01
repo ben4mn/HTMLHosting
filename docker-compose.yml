@@ -9,6 +9,7 @@ services:
       OLD_HOSTS: html.zyroi.com
     env_file: .env
     ports:
-      - "127.0.0.1:3011:3000"
+      # Not localhost only: html.zyroi.com still arrives through nginx-proxy-manager, over the LAN address.
+      - "3011:3000"
     volumes:
       - ./data:/data
