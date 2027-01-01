@@ -1,0 +1,14 @@
+# Reached through the shared debian-sites Cloudflare tunnel (html.4mn.org -> localhost:3011).
+services:
+  html-hosting:
+    build: .
+    container_name: html-hosting
+    restart: unless-stopped
+    environment:
+      BASE_URL: https://html.4mn.org
+      OLD_HOSTS: html.zyroi.com
+    env_file: .env
+    ports:
+      - "127.0.0.1:3011:3000"
+    volumes:
+      - ./data:/data

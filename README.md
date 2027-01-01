@@ -1,60 +1,28 @@
-# HTML Hosting Service
+# HTML Hosting
 
-A lightweight hosting service purpose-built for developers who frequently work with AI code generation. Upload HTML files and instantly get shareable URLs - perfect for quickly previewing AI-generated web pages, sharing prototypes with stakeholders, or testing responsive designs. The service handles automatic cleanup of old files and provides a simple API for programmatic uploads.
+[html.4mn.org](https://html.4mn.org): drop in an HTML file, a ZIP or pasted code and get a link to share.
 
-## Features
+- Custom or random links, expiry dates, passwords, and a way to replace a page without changing its link
+- A JSON API for AI agents (`GET /api/v2` documents itself)
+- Uploaded pages run sandboxed, so they can't touch the site that hosts them
 
-- Instant shareable URLs for uploaded HTML files
-- Automatic file expiration and cleanup
-- Simple REST API for programmatic uploads
-- SQLite-backed file tracking
-- Docker-ready for self-hosting
+React 19, Vite and Tailwind on the front; Node, Express 5 and SQLite behind it.
+How it behaves is written down in [docs/SPEC.md](docs/SPEC.md).
 
-## Tech Stack
-
-Node.js, Express, SQLite, Docker
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js 18+
-
-### Installation
+## Develop
 
 ```bash
-git clone https://github.com/ben4mn/HTMLHosting.git
-cd HTMLHosting/app
-npm install
+cd server && npm install && npm run dev    # API on :3000, signed in automatically
+cd client && npm install && npm run dev    # UI, proxied to the API
+cd server && npm test
 ```
 
-### Running
+## Deploy
+
+On the Debian server, in `~/HTMLHosting`:
 
 ```bash
-# Start the server
-npm start
-
-# Development with auto-reload
-npm run dev
+git pull && docker compose up -d --build
 ```
 
-Access the application at http://localhost:3000
-
-#### Docker Deployment
-
-```bash
-# Build the image
-docker build -t html-hosting-app .
-
-# Run the container
-docker run -d -p 3011:3000 \
-  --name html-hosting-container \
-  --restart unless-stopped \
-  -v $(pwd)/uploads:/app/uploads \
-  -v $(pwd)/database:/app/database \
-  html-hosting-app
-```
-
-## License
-
-MIT
+`.env` holds `API_KEYS`; `data/` holds the database, the uploaded files and the token key. Back up `data/`.
