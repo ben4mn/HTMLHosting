@@ -6,6 +6,8 @@ import AdmZip from 'adm-zip';
 import request from 'supertest';
 import { beforeAll, beforeEach, expect, test } from 'vitest';
 
+import { injectShim } from '../src/shim.js';
+
 const keys = generateKeyPairSync('ed25519');
 process.env.FLEET_AUTH_PUBKEY = keys.publicKey.export({ format: 'jwk' }).x;
 
@@ -160,6 +162,46 @@ test('agent API keeps the v2 contract', async () => {
   expect((await v2('get', '/check-slug/bot')).body).toEqual({ available: false, reason: 'Already taken' });
   await v2('post', '/upload').send({ html: DOC + 'x'.repeat(3e6) }).expect(201);
   await v2('delete', '/file/bot').expect(200);
+});
+
+test('password values that are blank or not text never unlock a page', async () => {
+  await publish({ slug: 'keep', password: 'x' });
+  for (const password of ['   ', 12345, {}]) {
+    await ben.patch('/api/pages/keep').send({ password }).expect(400);
+    await request(app).put('/api/v2/upload/keep').set('X-API-Key', 'key-one').send({ html: DOC, password }).expect(400);
+  }
+  expect((await request(app).get('/keep/')).text).toContain('Password needed');
+  await ben.patch('/api/pages/keep').send({ password: null }).expect(200);
+  expect((await request(app).get('/keep/')).text).toContain('hi</body>');
+});
+
+test('password limit counts only failures, and a whole IPv6 network as one visitor', async () => {
+  await publish({ slug: 'lim', password: 'x' });
+  const tryIt = (password, ip) => request(app).post('/lim/~unlock').set('CF-Connecting-IP', ip).type('form').send({ password });
+  for (let i = 0; i < 12; i++) await tryIt('x', '203.0.113.5').expect(303);
+  for (let i = 0; i < 10; i++) await tryIt('no', `2001:db8:1:2::${i}`).expect(401);
+  await tryIt('no', '2001:db8:1:2::ff').expect(429);
+}, 20000);
+
+test('odd names and values', async () => {
+  await publish({ slug: 'odd' }, { name: 'p.zip', data: zipOf({ 'index.html': DOC, '~a.css': 'b{}' }) });
+  await request(app).get('/odd/~a.css').expect(200);
+  await request(app).get('/odd/%00').expect(404);
+  await request(app).get(`/odd/${'a'.repeat(300)}`).expect(404);
+  const made = await request(app).post('/api/v2/upload').set('X-API-Key', 'key-one').send({ html: DOC, duration: 'constructor' }).expect(201);
+  expect(store.get(made.body.slug).original_name).toBe(`api-upload-${made.body.slug}.html`);
+  const nul = zipOf({ 'index.html': DOC, 'aQa.txt': '' });
+  for (let i = nul.indexOf('aQa'); i !== -1; i = nul.indexOf('aQa', i)) nul.write('a\0a', i);
+  expect((await publish({}, { name: 'p.zip', data: nul })).status).toBe(400);
+});
+
+test('the storage shim goes before page scripts and nowhere else', () => {
+  const at = (html) => injectShim(Buffer.from(html, 'latin1')).toString('latin1').split(/<script>\(function\(\)\{function S.*?remove\(\)<\/script>/)[0];
+  expect(at('<!doctype html>\n<!-- <head> --><html lang="en">\n<head><script>')).toBe('<!doctype html>\n<!-- <head> --><html lang="en">\n<head>');
+  expect(at('<!doctype html><script>var t="<html><head>"</script>')).toBe('<!doctype html>');
+  expect(at('<p>x</p>')).toBe('');
+  const utf16 = Buffer.from('\ufeff<html>', 'utf16le');
+  expect(injectShim(utf16)).toBe(utf16);
 });
 
 test('the old domain redirects pages and still answers the agent API', async () => {

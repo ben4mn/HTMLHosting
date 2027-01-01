@@ -3,10 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express, { Router } from 'express';
 import multer from 'multer';
-import bcrypt from 'bcryptjs';
 import { isBen, clientIp } from './auth.js';
 import { ssoUrl } from './fleet-auth-client.mjs';
-import { DURATIONS, MAX_ZIP, UserError, expiryFor, isExpired, looksLikeHtml } from './rules.js';
+import { DURATIONS, MAX_ZIP, UserError, expiryFor, hashPassword, isExpired, looksLikeHtml } from './rules.js';
 
 const utc = (sqlTime) => (/[TZ]/.test(sqlTime) ? sqlTime : `${sqlTime.replace(' ', 'T')}Z`);
 
@@ -29,13 +28,6 @@ const toPage = (row, baseUrl) => ({
 });
 
 const text = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
-
-async function hashPassword(value) {
-  if (typeof value !== 'string' || !value.trim()) return null;
-  const password = value.trim();
-  if (Buffer.byteLength(password) > 72) throw new UserError('Passwords can be up to 72 characters');
-  return bcrypt.hash(password, 12);
-}
 
 function checkDuration(value) {
   if (!DURATIONS.includes(value)) throw new UserError('Unknown expiry');

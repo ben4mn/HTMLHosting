@@ -73,7 +73,7 @@ export async function readZip(buffer) {
 export function writeFiles(dir, files) {
   for (const { name, data } of files) {
     const target = path.resolve(dir, name);
-    if (!target.startsWith(dir + path.sep)) throw new UserError(`Invalid path: ${name}`);
+    if (name.includes('\0') || !target.startsWith(dir + path.sep)) throw new UserError(`Invalid path: ${name}`);
     try {
       fs.mkdirSync(path.dirname(target), { recursive: true });
       fs.writeFileSync(target, data);

@@ -1,9 +1,8 @@
 // /api/v2: the API-key interface agents use. Paths, fields and status codes are v2's; keep them.
 import express, { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
-import bcrypt from 'bcryptjs';
 import { clientIp, findApiKey, hashApiKey } from './auth.js';
-import { MAX_HTML, MAX_ZIP, UserError, expiryFor, isExpired, isReservedSlug, isValidSlug, looksLikeDocument } from './rules.js';
+import { MAX_HTML, MAX_ZIP, UserError, expiryFor, hashPassword, isExpired, isReservedSlug, isValidSlug, looksLikeDocument } from './rules.js';
 import { discovery } from './v2-discovery.js';
 
 const fail = (message, status = 400) => {
@@ -25,12 +24,6 @@ function contentFrom({ html, zip } = {}) {
   if (buffer.length > MAX_ZIP) fail('ZIP file exceeds 50MB limit');
   return { zip: buffer };
 }
-
-const hashPassword = (password) => {
-  if (password === undefined || password === null || password === '') return null;
-  if (typeof password !== 'string') fail('password must be a string');
-  return password.trim() ? bcrypt.hash(password.trim(), 12) : null;
-};
 
 export function agentApi(config, store) {
   const router = Router();
@@ -87,7 +80,7 @@ export function agentApi(config, store) {
     }
     const row = await store.create({
       slug: slug || null,
-      name: `api-upload${slug ? `-${slug}` : ''}.${content.zip ? 'zip' : 'html'}`,
+      name: (chosen) => `api-upload-${chosen}.${content.zip ? 'zip' : 'html'}`,
       content,
       description: typeof body.description === 'string' ? body.description : '',
       expiry: expiryFor(body.duration || '30days'),

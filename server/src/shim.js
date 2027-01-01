@@ -13,10 +13,15 @@ const SHIM = Buffer.from(
   `})();document.currentScript.remove()</script>`.replace(/\n/g, ''),
 );
 
+// Only what may come before a page's own markup, so "<head>" inside a script is never mistaken for the real one.
+const GAP = String.raw`(?:\s|<!--[\s\S]*?-->)*`;
+const PROLOGUE = new RegExp(
+  String.raw`^(?:\xEF\xBB\xBF)?${GAP}(?:<!doctype[^>]*>)?(?:${GAP}<html(?:\s[^>]*)?>)?(?:${GAP}<head(?:\s[^>]*)?>)?`, 'i');
+
 /** Puts the shim ahead of the page's own scripts without changing any other byte. */
 export function injectShim(html) {
-  const start = html.subarray(0, 64 * 1024).toString('latin1');
-  const match = /<head(?:\s[^>]*)?>/i.exec(start) || /<html(?:\s[^>]*)?>/i.exec(start) || /<!doctype[^>]*>/i.exec(start);
-  const at = match ? match.index + match[0].length : 0;
+  const utf16 = (html[0] === 0xff && html[1] === 0xfe) || (html[0] === 0xfe && html[1] === 0xff);
+  if (utf16) return html;
+  const at = PROLOGUE.exec(html.subarray(0, 64 * 1024).toString('latin1'))[0].length;
   return Buffer.concat([html.subarray(0, at), SHIM, html.subarray(at)]);
 }

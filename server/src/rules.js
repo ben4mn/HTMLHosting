@@ -1,5 +1,6 @@
 // Slugs, durations and the other small rules both APIs share.
 import { randomInt } from 'node:crypto';
+import bcrypt from 'bcryptjs';
 
 export class UserError extends Error {
   constructor(message, status = 400) {
@@ -29,11 +30,20 @@ export function expiryFor(duration, now = new Date()) {
   if (duration === 'permanent') return null;
   const d = new Date(now);
   if (duration === '6months') d.setMonth(d.getMonth() + 6);
-  else d.setDate(d.getDate() + ({ '1day': 1, '7days': 7 }[duration] ?? 30));
+  else d.setDate(d.getDate() + (duration === '1day' ? 1 : duration === '7days' ? 7 : 30));
   return d.toISOString();
 }
 
 export const isExpired = (row) => row.expiry_time !== null && new Date(row.expiry_time) <= new Date();
+
+/** null (or '') means no password. Anything else unusable is refused, never read as "remove it". */
+export async function hashPassword(value) {
+  if (value === undefined || value === null || value === '') return null;
+  const password = typeof value === 'string' ? value.trim() : '';
+  if (!password) throw new UserError("The password can't be blank");
+  if (Buffer.byteLength(password) > 72) throw new UserError('Passwords can be up to 72 characters');
+  return bcrypt.hash(password, 12);
+}
 
 /** v2's check: a whole document, not a fragment. */
 export const looksLikeDocument = (html) => /<html|<!doctype/i.test(html);

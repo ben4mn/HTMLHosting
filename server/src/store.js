@@ -75,7 +75,7 @@ export function createStore(db, uploadsDir) {
           .run({
             ip: null, userAgent: null, passwordHash: null, apiKeyHash: null, description: '', allowStorage: 0,
             ...meta,
-            id: saved.id, slug: finalSlug, name: name || (saved.type === 'zip' ? 'project.zip' : 'page.html'),
+            id: saved.id, slug: finalSlug, name: (typeof name === 'function' ? name(finalSlug) : name) || (saved.type === 'zip' ? 'project.zip' : 'page.html'),
             path: path.join(dirFor(saved.id), 'index.html'), size: saved.size, type: saved.type, count: saved.count,
           });
       } catch (err) {

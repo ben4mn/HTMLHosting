@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import express, { Router } from 'express';
-import { rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import bcrypt from 'bcryptjs';
 import { clientIp, isBen } from './auth.js';
 import { isExpired } from './rules.js';
@@ -17,14 +17,25 @@ const PREVIEW_SECONDS = 60 * 60;
 const SANDBOX =
   'sandbox allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads ' +
   'allow-pointer-lock allow-top-navigation-by-user-activation';
-const PAGE_CSP = "object-src 'none'; frame-ancestors 'self'";
+// frame-ancestors only works unsandboxed: 'self' never matches a sandboxed page framing its own files.
+const TRUSTED_CSP = "object-src 'none'; frame-ancestors 'self'";
+
+/** Missing, or a name no file could have. */
+function statOrNull(file) {
+  try {
+    return fs.statSync(file);
+  } catch {
+    return null;
+  }
+}
 
 export function servePages(config, store, tokens) {
   const router = Router();
   const attempts = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 10,
-    keyGenerator: (req) => `${clientIp(req)}:${req.params.slug.toLowerCase()}`,
+    skipSuccessfulRequests: true,
+    keyGenerator: (req) => `${ipKeyGenerator(clientIp(req))}:${req.params.slug.toLowerCase()}`,
     validate: false,
     handler: (req, res) => errorPage(res, 429, 'Too many tries', 'Wait 15 minutes, then try the password again.'),
   });
@@ -34,7 +45,7 @@ export function servePages(config, store, tokens) {
     const dir = store.dirFor(row.id);
     const file = path.resolve(dir, rest || 'index.html');
     if (!file.startsWith(dir + path.sep) || rest.split('/').some((p) => p.startsWith('.'))) return notFound(res);
-    const stat = fs.statSync(file, { throwIfNoEntry: false });
+    const stat = statOrNull(file);
     if (stat?.isDirectory()) {
       if (!fs.existsSync(path.join(file, 'index.html'))) return notFound(res);
       if (!rest.endsWith('/')) return res.redirect(302, `${path.posix.basename(rest)}/`);
@@ -53,7 +64,7 @@ export function servePages(config, store, tokens) {
     });
     if (isPrivate) res.set({ 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex' });
     // Chrome won't open a PDF in a sandbox, and a PDF can't script the site anyway.
-    if (ext !== '.pdf') res.set('Content-Security-Policy', sandboxed ? `${SANDBOX}; ${PAGE_CSP}` : PAGE_CSP);
+    if (ext !== '.pdf') res.set('Content-Security-Policy', sandboxed ? `${SANDBOX}; object-src 'none'` : TRUSTED_CSP);
 
     if (ext === '.html' || ext === '.htm') {
       const html = fs.readFileSync(file);
@@ -93,7 +104,7 @@ export function servePages(config, store, tokens) {
     }
 
     let access = null;
-    const ticket = /^~([^/]+)(?:\/(.*))?$/s.exec(rest);
+    const ticket = /^~([up]\.\d+\.[\w-]{43})(?:\/(.*))?$/s.exec(rest);
     if (ticket) {
       access = tokens.check(row, ticket[1]);
       if (!access) return res.redirect(302, `/${row.slug}/`);
